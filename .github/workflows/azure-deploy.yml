@@ -1,0 +1,46 @@
+name: Build and deploy to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: AIzaSyBw63T6yGA_uGb28m6C6G_jOFy2c172sh4
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: hackathon2026project.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: hackathon2026project
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: hackathon2026project.firebasestorage.app
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '838867020723'
+          NEXT_PUBLIC_FIREBASE_APP_ID: '1:838867020723:web:5d02ee533bd84d2cbbf9c6'
+          NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: G-0KW9WE6X4Y
+
+      - name: Prepare standalone package
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public 2>/dev/null || true
+          cp -r images .next/standalone/images 2>/dev/null || true
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: 'rel8'
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: .next/standalone
